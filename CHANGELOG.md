@@ -1,3 +1,15 @@
+# [4.0.0](https://github.com/shepherd-tools/shepherd/compare/v3.3.0...v4.0.0) (2026-12-30)
+
+
+* feat!: require Node 22 and upgrade Jest ([ba95f73](https://github.com/shepherd-tools/shepherd/commit/ba95f7329b881077b4e0f61dc9f70e171c207468))
+
+
+### BREAKING CHANGES
+
+* Node.js versions below 22 are no longer supported.
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+
 # [3.3.0](https://github.com/shepherd-tools/shepherd/compare/v3.2.0...v3.3.0) (2026-12-30)
 
 

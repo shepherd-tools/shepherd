@@ -1,6 +1,6 @@
 {
   "name": "@shepherd-tools/shepherd",
-  "version": "3.3.0",
+  "version": "4.0.0",
   "description": "A utility for applying code changes across many repositories",
   "type": "module",
   "keywords": [
