@@ -145,29 +145,37 @@ class GithubAdapter extends GitAdapter {
       baseOwner = upstreamOwner;
     }
 
-    // Let's check if a PR already exists
+    // Let's check if a PR already exists (including closed and merged PRs)
     const pullRequests = await this.githubService.listPullRequests({
-      owner,
+      owner: baseOwner,
       repo: name,
       head: `${owner}:${this.branchName}`,
+      state: 'all',
     });
 
     if (pullRequests && pullRequests.length) {
-      const pullRequest = pullRequests[0];
+      const openPullRequest = pullRequests.find((pr) => pr.state === 'open');
 
-      if (pullRequest.state === 'open') {
+      if (openPullRequest) {
         // A pull request exists and is open, let's update it
         await this.githubService.updatePullRequest({
           owner: baseOwner,
           repo: name,
-          pull_number: pullRequest.number,
+          pull_number: openPullRequest.number,
           title: spec.title,
           body: message,
         });
       } else {
+        const closedPullRequest = pullRequests[0];
+        if (closedPullRequest.merged_at) {
+          throw new Error(
+            `Could not create pull request; PR #${closedPullRequest.number} was already merged`
+          );
+        }
         // A pull request exists but it was already closed - don't update it
-        // TODO proper status reporting without errors
-        throw new Error('Could not update pull request; it was already closed');
+        throw new Error(
+          `Could not update pull request; PR #${closedPullRequest.number} was already closed`
+        );
       }
     } else {
       // No PR yet - we have to create it
