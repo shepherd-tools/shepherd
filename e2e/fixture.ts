@@ -6,7 +6,7 @@ import { dump, load } from 'js-yaml';
 
 const cli = path.resolve(__dirname, '../lib/cli.js');
 
-export function createFixture() {
+export function createFixture(options: { env?: NodeJS.ProcessEnv; preload?: string } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'shepherd-e2e-'));
   const id = path.basename(root);
 
@@ -18,13 +18,16 @@ export function createFixture() {
   }
 
   function runCLI(...args: string[]) {
-    return execFileSync(process.execPath, [cli, ...args], {
+    const nodeArgs = options.preload ? ['--import', options.preload] : [];
+    return execFileSync(process.execPath, [...nodeArgs, cli, ...args], {
+      stdio: 'pipe',
       encoding: 'utf8',
-      env: { ...process.env, SHEPHERD_DOT_DIRECTORY: root },
+      env: { ...(options.env ?? process.env), SHEPHERD_DOT_DIRECTORY: root },
     });
   }
 
   return {
+    id,
     migration,
     runCLI,
     repoDir: (repo: string) => path.join(root, id, 'repos', repo),

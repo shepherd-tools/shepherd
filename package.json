@@ -37,6 +37,7 @@
     "lint": "eslint src/**/*.ts && prettier --check .",
     "prepublishOnly": "yarn test && yarn build",
     "test": "jest --coverage src/",
+    "test:integration": "npm run build && jest --config=jest.e2e.config.js --runInBand --runTestsByPath e2e/local-git.test.ts",
     "e2e-test": "npm run build && jest --config=jest.e2e.config.js e2e/"
   },
   "files": [

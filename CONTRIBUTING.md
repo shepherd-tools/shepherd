@@ -76,7 +76,13 @@ To incrementally compile the source code while developing, run:
 
 ## Running e2e Tests
 
-To ensure the robustness of your contributions, end-to-end (e2e) tests are crucial. Here's how to run e2e tests in the Shepherd project:
+Run `npm run test:integration` for offline Git coverage. It builds the CLI and
+runs checkout, fetch, apply, commit, push, push rejection, force push and reset
+against temporary bare repositories. The tests use real Git and stub GitHub
+metadata responses. No GitHub credentials are needed.
+
+The full suite includes these local cases and the live GitHub tests. The live
+tests require GitHub API credentials and access to the fixture repositories.
 
 1. Run the e2e tests:
    ```sh
