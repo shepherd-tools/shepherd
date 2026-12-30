@@ -4,12 +4,8 @@
 
 Every dependency uplift must include a fresh installation, a regenerated
 `package-lock.json`, a full test-suite run after installation, and an assessment
-of its impact on audit findings and build performance.
-
-Before changing dependencies, capture the audit and build baselines from the PR
-base commit in an isolated checkout, installing its committed lockfile with
-`npm ci --include=dev`. Compare that baseline with the updated installation using
-the procedures below.
+of its impact on audit findings and build performance. Include those assessments
+in the PR description as required by the repository-wide requirements below.
 
 1. Update the intended dependency versions in `package.json`.
 2. Remove `node_modules` and `package-lock.json`, then install all dependencies,
@@ -43,6 +39,41 @@ the procedures below.
    tests, or blocked checks. If a required suite cannot run, report the blocker
    and leave validation explicitly incomplete.
 
+## Pull request descriptions
+
+These baseline requirements apply to every PR, including code, dependency,
+configuration, and documentation changes. Put the following in the PR description
+itself; chat replies, comments, and linked reports may supplement it but do not
+replace it:
+
+- The problem or purpose and the resulting behavior, with relevant scope and
+  compatibility considerations.
+- Validation commands and results, including failures, skipped tests, and blocked
+  checks. Distinguish checks that ran from checks that were not run.
+- A populated audit impact table and an explanation of findings, following the
+  procedure below.
+- A populated build performance impact table and an explanation of the measured
+  change, following the procedure below.
+- Material risks, limitations, and follow-up work.
+
+Capture the audit and build baselines from the PR base commit in an isolated
+checkout, installing its committed lockfile with `npm ci --include=dev`. Compare
+that baseline with the proposed change using the procedures below. For changes
+that do not uplift dependencies, use a fresh `npm ci --include=dev` installation
+for the proposed change as well; dependency uplifts must follow the lockfile
+regeneration procedure above.
+
+Include both tables even when no impact is expected or dependencies are
+unchanged. Report measured results rather than assuming zero change. If a check
+is blocked, retain its table, mark affected values as `Not measured`, and explain
+the blocker and incomplete validation. Never invent measurements or omit a table
+because the change seems small.
+
+Keep the description current as the PR changes. Rerun an assessment when its
+inputs change, and state which commits were assessed. Existing measurements may
+be retained for later edits that cannot affect the result, such as changes only
+to `AGENTS.md` or the PR description, with that limitation stated explicitly.
+
 ### Audit impact
 
 Run `npm audit --json` and `npm audit --omit=dev --json` against both the base and
@@ -66,7 +97,7 @@ than mixing them with counts of advisories or dependency paths.
 Explain which findings were resolved, introduced, or remain, identifying affected
 packages and whether they are direct or transitive dependencies. Assess any
 new findings or severity increases even if the overall count falls. Explain
-remaining remediation and whether it requires changes beyond the uplift's scope.
+remaining remediation and whether it requires changes beyond the PR's scope.
 Keep observed findings distinct from any assumptions about exploitability.
 
 ### Build performance impact
@@ -89,6 +120,6 @@ percentage change relative to the base; positive changes mean slower builds.
 
 Record the compared commit IDs, machine/platform, Node.js and npm versions, and
 any measurement limitations. Explain material regressions and avoid attributing
-small timing differences to dependencies when they may be measurement noise. If
+small timing differences to the change when they may be measurement noise. If
 either assessment is blocked, include the table with unavailable values marked
 explicitly and report the blocker; do not invent results.
