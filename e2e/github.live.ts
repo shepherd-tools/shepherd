@@ -13,6 +13,8 @@ if (!repo || !/^[\w-]+\/[\w.-]+$/.test(repo) || !token) {
 beforeAll(() => {
   const metadata = JSON.parse(
     execFileSync('gh', ['api', '--hostname', 'github.com', 'repos/' + repo], {
+      timeout: 10000,
+      killSignal: 'SIGKILL',
       encoding: 'utf8',
       env: { ...process.env, GH_TOKEN: token },
     })
@@ -21,11 +23,11 @@ beforeAll(() => {
   if (!metadata.private)
     throw new Error('Use a private fixture so Git reads require authentication');
   expect(metadata.permissions.push).toBe(true);
-});
+}, 15000);
 
 it.each(['ssh', 'https'])(
   'checks out, commits, pushes and fetches over %s',
-  (protocol) => {
+  async (protocol) => {
     const env: NodeJS.ProcessEnv = {
       PATH: process.env.PATH,
       SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK,
@@ -36,12 +38,26 @@ it.each(['ssh', 'https'])(
       GIT_TERMINAL_PROMPT: '0',
     };
     const fixture = createFixture({ env });
+    // Reserve the last 30 seconds for branch cleanup, even after a stalled push.
+    const deadline = Date.now() + 90000;
+    function remaining() {
+      const ms = deadline - Date.now();
+      if (ms <= 0) throw new Error('GitHub workflow deadline exceeded');
+      return Math.min(ms, 30000);
+    }
+    let cleaningUp = false;
     const work = fixture.repoDir(repo);
     const ref = 'refs/heads/' + fixture.id;
     const tracking = 'refs/remotes/origin/' + fixture.id;
 
     function git(...args: string[]) {
-      return execFileSync('git', args, { cwd: work, env, encoding: 'utf8', timeout: 30000 }).trim();
+      return execFileSync('git', args, {
+        cwd: work,
+        env,
+        encoding: 'utf8',
+        timeout: cleaningUp ? 8000 : remaining(),
+        killSignal: 'SIGKILL',
+      }).trim();
     }
 
     function remoteTip() {
@@ -65,32 +81,33 @@ it.each(['ssh', 'https'])(
         ].join('\n')
       );
 
-      const checkout = () => {
-        expect(fixture.runCLI('checkout', migration, '--repos', repo)).toContain(
-          'Checked out 1 out of 1 repos'
-        );
+      const checkout = async () => {
+        expect(
+          await fixture.runCLIWithTimeout(remaining(), 'checkout', migration, '--repos', repo)
+        ).toContain('Checked out 1 out of 1 repos');
       };
-      checkout();
+      await checkout();
       const url = protocol === 'ssh' ? 'git@github.com:' : 'https://github.com/';
       expect(git('remote', 'get-url', 'origin')).toBe(url + repo + '.git');
       expect(git('remote', 'get-url', '--push', 'origin')).toBe(url + repo + '.git');
       expect(git('branch', '--show-current')).toBe(fixture.id);
       const parent = git('rev-parse', 'HEAD');
       writeFileSync(path.join(work, fixture.id + '.txt'), fixture.id, { flag: 'wx' });
-      fixture.runCLI('commit', migration);
+      await fixture.runCLIWithTimeout(remaining(), 'commit', migration);
       const commit = git('rev-parse', 'HEAD');
       expect(git('rev-parse', 'HEAD^')).toBe(parent);
       expect(remoteTip()).toBe('');
       try {
-        fixture.runCLI('push', migration);
+        await fixture.runCLIWithTimeout(remaining(), 'push', migration);
         expect(remoteTip()).toBe(commit);
 
         // The shallow clone tracks only the default branch. Require a fresh fetch.
         git('config', '--add', 'remote.origin.fetch', '+' + ref + ':' + tracking);
         git('update-ref', '-d', tracking);
-        checkout();
+        await checkout();
         expect(git('rev-parse', tracking)).toBe(commit);
       } finally {
+        cleaningUp = true;
         // A lease prevents cleanup from deleting another writer's commit.
         if (remoteTip())
           git('push', '--force-with-lease=' + ref + ':' + commit, 'origin', ':' + ref);
