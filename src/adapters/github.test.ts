@@ -252,7 +252,7 @@ describe('GithubAdapter', () => {
       await expect(
         adapter.createPullRequest(REPO, 'Test PR message, part 2', 'NerdWallet')
       ).rejects.toThrow();
-      expect(service.updatePullRequest).not.toBeCalled();
+      expect(service.updatePullRequest).not.toHaveBeenCalled();
     });
   });
 

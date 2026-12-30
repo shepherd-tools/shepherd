@@ -31,6 +31,8 @@ For more high level context, this [blog post](https://www.nerdwallet.com/blog/en
 
 ## Getting started
 
+Shepherd requires Node.js 22 or later.
+
 Install the Shepherd CLI:
 
 ```sh
