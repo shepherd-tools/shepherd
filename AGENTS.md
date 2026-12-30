@@ -39,6 +39,17 @@ in the PR description as required by the repository-wide requirements below.
    tests, or blocked checks. If a required suite cannot run, report the blocker
    and leave validation explicitly incomplete.
 
+## End-to-end validation for every change
+
+For every change, including documentation and configuration changes, run the
+full `npm run e2e-test -- --runInBand` suite on every Node.js version in the CI
+matrix. Targeted tests and CLI smoke checks do not replace this requirement.
+Ensure the suite's prerequisites are available, and report each Node.js version
+and its results, including failures, skipped tests, or blocked checks. If any
+required run cannot be completed, explain the blocker and mark validation
+incomplete. The separate authenticated GitHub suite is not part of this default
+suite and has its own prerequisites.
+
 ## Pull request descriptions
 
 These baseline requirements apply to every PR, including code, dependency,
