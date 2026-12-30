@@ -3,7 +3,13 @@
 ## Dependency management
 
 Every dependency uplift must include a fresh installation, a regenerated
-`package-lock.json`, and a full test-suite run after installation.
+`package-lock.json`, a full test-suite run after installation, and an assessment
+of its impact on audit findings and build performance.
+
+Before changing dependencies, capture the audit and build baselines from the PR
+base commit in an isolated checkout, installing its committed lockfile with
+`npm ci --include=dev`. Compare that baseline with the updated installation using
+the procedures below.
 
 1. Update the intended dependency versions in `package.json`.
 2. Remove `node_modules` and `package-lock.json`, then install all dependencies,
@@ -36,3 +42,53 @@ Every dependency uplift must include a fresh installation, a regenerated
    in the change. Report the validation results, including any failures, skipped
    tests, or blocked checks. If a required suite cannot run, report the blocker
    and leave validation explicitly incomplete.
+
+### Audit impact
+
+Run `npm audit --json` and `npm audit --omit=dev --json` against both the base and
+updated lockfiles using the same npm version, registry, and audit options. Capture
+the results close together so advisory database changes do not distort the
+comparison. An audit exit code indicating vulnerabilities is a finding to report;
+a network or registry error is a blocked check, not a zero count.
+
+Include this table in the PR description, with each delta calculated as updated
+minus base. Use the vulnerability counts reported by npm consistently rather
+than mixing them with counts of advisories or dependency paths.
+
+| Severity | Base: all | Updated: all | Delta: all | Base: production | Updated: production | Delta: production |
+| -------- | --------- | ------------ | ---------- | ---------------- | ------------------- | ----------------- |
+| Low      | —         | —            | —          | —                | —                   | —                 |
+| Moderate | —         | —            | —          | —                | —                   | —                 |
+| High     | —         | —            | —          | —                | —                   | —                 |
+| Critical | —         | —            | —          | —                | —                   | —                 |
+| Total    | —         | —            | —          | —                | —                   | —                 |
+
+Explain which findings were resolved, introduced, or remain, identifying affected
+packages and whether they are direct or transitive dependencies. Assess any
+new findings or severity increases even if the overall count falls. Explain
+remaining remediation and whether it requires changes beyond the uplift's scope.
+Keep observed findings distinct from any assumptions about exploitability.
+
+### Build performance impact
+
+Compare `npm run build` on the base and updated checkouts using the same machine,
+Node.js and npm versions, environment, and measurement method. Use the fresh
+dependency installation for each checkout. Run one untimed warm-up followed by at
+least five timed builds per checkout, removing the generated `lib/` directory
+before every build. Run builds sequentially without concurrent tests or installs.
+
+Include this table in the PR description. Report elapsed wall-clock time, the
+median, and the minimum–maximum range. Calculate the median's absolute and
+percentage change relative to the base; positive changes mean slower builds.
+
+| Metric                 | Base | Updated | Change |
+| ---------------------- | ---- | ------- | ------ |
+| Median clean build (s) | —    | —       | —      |
+| Clean build range (s)  | —    | —       | —      |
+| Number of timed builds | —    | —       | —      |
+
+Record the compared commit IDs, machine/platform, Node.js and npm versions, and
+any measurement limitations. Explain material regressions and avoid attributing
+small timing differences to dependencies when they may be measurement noise. If
+either assessment is blocked, include the table with unavailable values marked
+explicitly and report the blocker; do not invent results.
