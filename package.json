@@ -60,7 +60,7 @@
     "netrc": "^0.1.4",
     "ora": "^9.4.1",
     "preferences": "^2.0.2",
-    "simple-git": "^3.36.0",
+    "simple-git": "^4.3.0",
     "table": "^6.10.4"
   },
   "devDependencies": {
