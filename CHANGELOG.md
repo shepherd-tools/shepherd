@@ -1,3 +1,10 @@
+# [3.3.0](https://github.com/shepherd-tools/shepherd/compare/v3.2.0...v3.3.0) (2026-12-30)
+
+
+### Features
+
+* **test:** add authenticated GitHub workflow tests ([6308d58](https://github.com/shepherd-tools/shepherd/commit/6308d585f09f1d615b03469afe24642b59fa0837))
+
 # [3.2.0](https://github.com/shepherd-tools/shepherd/compare/v3.1.0...v3.2.0) (2025-10-19)
 
 
