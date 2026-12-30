@@ -83,6 +83,8 @@ metadata responses. No GitHub credentials are needed.
 
 The full suite includes these local cases and the live GitHub tests. The live
 tests require GitHub API credentials and access to the fixture repositories.
+CI runs the full suite on each Node.js version in its matrix using a read-only
+GitHub token and HTTPS to clone the public fixture repositories.
 
 1. Run the e2e tests:
    ```sh
