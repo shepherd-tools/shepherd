@@ -31,8 +31,6 @@ Commands:
 "
 `;
 
-exports[`CLI End-to-End Tests should successfully run apply on a migration 1`] = `""`;
-
 exports[`CLI End-to-End Tests should successfully run checkout on a migration targeting a single repo 1`] = `
 "Loading candidate repos
 Loaded 1 repos

@@ -1,63 +1,51 @@
-import { execSync } from 'child_process';
-import path from 'path';
-import fs from 'fs';
-import os from 'os';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { createFixture } from './fixture.js';
+
+const testRepos = ['aorinevo/shepherd-test-repo-1', 'aorinevo/shepherd-test-repo-2'];
 
 describe('CLI End-to-End Tests', () => {
-  let shepherdRepoDir: string;
+  let fixture: ReturnType<typeof createFixture>;
 
-  beforeAll(() => {
-    shepherdRepoDir = path.resolve(
-      os.homedir(),
-      '.shepherd',
-      '2024.10.06-test-migration',
-      'repos',
-      'shepherd-tools',
-      'shepherd'
-    );
+  beforeEach(() => {
+    fixture = createFixture();
   });
 
-  afterAll(() => {
-    const testMigrationDir = path.resolve(os.homedir(), '.shepherd', '2024.10.06-test-migration');
-    fs.rmSync(testMigrationDir, { recursive: true });
+  afterEach(() => {
+    fixture.cleanup();
   });
 
-  const cliPath = path.resolve(__dirname, '../lib/cli.js');
-
-  const runCLI = (args: string) => {
-    return execSync(`node ${cliPath} ${args}`, { encoding: 'utf-8' });
-  };
-
-  it('should display help information', async () => {
-    const output = runCLI('--help');
-    expect(output).toMatchSnapshot();
+  it('should display help information', () => {
+    expect(fixture.runCLI('--help')).toMatchSnapshot();
   });
 
-  it('should display version information', async () => {
-    const output = runCLI('version');
-    expect(output.split('.').length).toEqual(3);
+  it('should display version information', () => {
+    expect(fixture.runCLI('version').trim()).toMatch(/^\d+\.\d+\.\d+/);
   });
 
-  it('should successfully run checkout on a migration targeting a single repo', async () => {
-    const output = runCLI(`checkout ${path.join(__dirname, './assets/checkout-apply')}`);
-    expect(output).toMatchSnapshot();
+  it('should successfully run checkout on a migration targeting a single repo', () => {
+    const migration = fixture.migration('checkout-apply');
+    expect(fixture.runCLI('checkout', migration)).toMatchSnapshot();
   });
 
-  it('should successfully run checkout on a migration targeting multiple repos', async () => {
-    const output = runCLI(
-      `checkout ${path.join(__dirname, './assets/checkout-apply')} --repos="aorinevo/shepherd-test-repo-1,aorinevo/shepherd-test-repo-2"`
-    );
-    expect(output).toContain('shepherd-test-repo-1');
-    expect(output).toContain('shepherd-test-repo-2');
+  it('should successfully run checkout on a migration targeting multiple repos', () => {
+    const migration = fixture.migration('checkout-apply');
+    const output = fixture.runCLI('checkout', migration, '--repos=' + testRepos.join(','));
+    expect(output).toContain('Checked out 2 out of 2 repos');
+    for (const repo of testRepos) expect(output).toContain(repo);
   });
 
-  it('should successfully run apply on a migration', async () => {
-    const output = runCLI(`apply ${path.join(__dirname, './assets/checkout-apply')}`);
-    expect(output).toContain('shepherd-test-repo-1');
-    expect(output).toContain('shepherd-test-repo-2');
-    expect(output).toContain('shepherd-tools/shepherd');
-    const repoDir = path.resolve(shepherdRepoDir, '../../aorinevo/shepherd-test-repo-1');
-    const gitDiffOutput = execSync(`cd ${repoDir} && git diff`, { encoding: 'utf-8' });
-    expect(gitDiffOutput).toMatchSnapshot();
+  it('should successfully run apply on a migration', () => {
+    const migration = fixture.migration('checkout-apply');
+    const repos = ['shepherd-tools/shepherd', ...testRepos];
+    const checkout = fixture.runCLI('checkout', migration, '--repos=' + repos.join(','));
+    expect(checkout).toContain('Checked out 3 out of 3 repos');
+
+    const output = fixture.runCLI('apply', migration);
+    for (const repo of repos) {
+      expect(output).toContain(repo);
+      const file = path.join(fixture.repoDir(repo), 'testfile.js');
+      expect(readFileSync(file, 'utf8')).toBe('some content\n');
+    }
   });
 });

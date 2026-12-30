@@ -4,7 +4,7 @@ export default {
   extensionsToTreatAsEsm: ['.ts', '.mts'],
   coveragePathIgnorePatterns: ['\\.mock\\.ts$'],
   moduleFileExtensions: ['ts', 'mts', 'tsx', 'js', 'mjs', 'jsx', 'json', 'node'],
-  testRegex: '(/(__tests__|e2e)/.*|(\\.|/)(test|spec))\\.(jsx?|tsx?|mts)$',
+  testRegex: '(/__tests__/.*|(\\.|/)(test|spec))\\.(jsx?|tsx?|mts)$',
   transform: {
     '^.+\\.(ts|mts|tsx|js|mjs)?$': 'babel-jest',
     '^.+\\.js$': 'babel-jest',
