@@ -205,6 +205,7 @@ describe('GithubAdapter', () => {
         owner: 'NerdWallet',
         repo: 'shepherd',
         head: 'NerdWallet:test-migration',
+        state: 'all',
       });
       expect(service.createPullRequest).toHaveBeenCalledWith({
         owner: 'NerdWallet',
@@ -238,6 +239,35 @@ describe('GithubAdapter', () => {
       });
     });
 
+    it('updates an open PR even when an older closed PR exists for the same branch', async () => {
+      const context = mockMigrationContext();
+      const octokit = {} as any as Octokit;
+      const service: any = new GithubService(context, octokit);
+      service.listPullRequests.mockResolvedValue([
+        {
+          number: 1233,
+          state: 'closed',
+          merged_at: null,
+        },
+        {
+          number: 1234,
+          state: 'open',
+          merged_at: null,
+        },
+      ]);
+      const adapter = new GithubAdapter(context, service);
+      await adapter.createPullRequest(REPO, 'Updated PR message', 'NerdWallet');
+
+      expect(service.updatePullRequest).toHaveBeenCalledWith({
+        owner: 'NerdWallet',
+        repo: 'shepherd',
+        title: 'Test migration',
+        body: 'Updated PR message',
+        pull_number: 1234,
+      });
+      expect(service.createPullRequest).not.toHaveBeenCalled();
+    });
+
     it('does not update a closed PR', async () => {
       const context = mockMigrationContext();
       const octokit = {} as any as Octokit;
@@ -246,13 +276,34 @@ describe('GithubAdapter', () => {
         {
           number: 1234,
           state: 'closed',
+          merged_at: null,
         },
       ]);
       const adapter = new GithubAdapter(context, service);
       await expect(
         adapter.createPullRequest(REPO, 'Test PR message, part 2', 'NerdWallet')
-      ).rejects.toThrow();
+      ).rejects.toThrow('Could not update pull request; PR #1234 was already closed');
       expect(service.updatePullRequest).not.toHaveBeenCalled();
+      expect(service.createPullRequest).not.toHaveBeenCalled();
+    });
+
+    it('throws a descriptive error when a PR for the branch was already merged', async () => {
+      const context = mockMigrationContext();
+      const octokit = {} as any as Octokit;
+      const service: any = new GithubService(context, octokit);
+      service.listPullRequests.mockResolvedValue([
+        {
+          number: 1235,
+          state: 'closed',
+          merged_at: '2026-12-30T12:00:00Z',
+        },
+      ]);
+      const adapter = new GithubAdapter(context, service);
+      await expect(
+        adapter.createPullRequest(REPO, 'Test PR message', 'NerdWallet')
+      ).rejects.toThrow('Could not create pull request; PR #1235 was already merged');
+      expect(service.updatePullRequest).not.toHaveBeenCalled();
+      expect(service.createPullRequest).not.toHaveBeenCalled();
     });
   });
 
