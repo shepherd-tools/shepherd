@@ -91,6 +91,25 @@ tests require GitHub API credentials and access to the fixture repositories.
 
 This command builds the project and runs the e2e tests. Ensure all e2e tests pass before finalizing your pull request. If you add new features, consider adding corresponding e2e tests.
 
+### Authenticated GitHub tests
+
+Run `npm run test:github` separately on a trusted checkout. This command writes
+temporary branches to GitHub. The default E2E and offline suites exclude these
+tests.
+
+- Set `SHEPHERD_TEST_REPO` to the `owner/name` of a dedicated, initialized private
+  GitHub.com repository. Use a README-only fixture with no push-triggered automation.
+- Provide `GITHUB_TOKEN` through your environment with repository metadata and
+  pull request read access and contents write access. Install the GitHub CLI
+  (`gh`) for repository checks and HTTPS authentication.
+- Configure noninteractive SSH access to GitHub with write permission to the
+  same repository. Both transports must allow branch creation and deletion.
+
+The suite runs checkout, commit, push and a second checkout to fetch the pushed
+revision over SSH and HTTPS. Each case verifies the remote commit and deletes its
+own `shepherd-e2e-*` branch in teardown using a lease. If a run is interrupted,
+check the fixture for a leftover branch and verify its tip before removing it.
+
 ## Style Guide
 
 Follow the code style defined by the project:
